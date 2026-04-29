@@ -1,0 +1,55 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>EDUFER - Frete</title>
+<style>
+body{font-family:sans-serif;background:#111;color:#eee;padding:2rem;max-width:500px;margin:0 auto;}
+h2{color:#F5C400;}
+.row{display:flex;gap:.5rem;margin:1rem 0;}
+input{flex:1;background:#1a1a1a;border:1px solid #333;color:#eee;padding:.75rem;font-size:1rem;}
+button{background:#F5C400;color:#000;border:none;padding:.75rem 1.2rem;font-weight:700;cursor:pointer;}
+.opcao{background:#1a1a1a;border:1px solid #333;padding:.8rem;margin:.4rem 0;display:flex;justify-content:space-between;}
+.preco{color:#F5C400;font-weight:700;}
+.erro{color:#e05555;}
+.loading{color:#888;}
+</style>
+</head>
+<body>
+<h2>Calcular Frete</h2>
+<p style="color:#666">Lixeira Suspensa Retratil - 58x47x25cm - 5kg</p>
+<div class="row">
+  <input id="cep" placeholder="00000-000" maxlength="9">
+  <button onclick="calcular()">Calcular</button>
+</div>
+<div id="resultado"></div>
+<script>
+async function calcular(){
+  const cep = document.getElementById('cep').value.replace(/\D/g,'');
+  const el = document.getElementById('resultado');
+  if(cep.length!==8){el.innerHTML='<p class="erro">CEP invalido!</p>';return;}
+  el.innerHTML='<p class="loading">Calculando...</p>';
+  try{
+    const r = await fetch('http://localhost:3001/frete',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cep,quantidade:1,valor:489.90})
+    });
+    const d = await r.json();
+    if(d.erro){el.innerHTML='<p class="erro">'+d.erro+'</p>';return;}
+    if(!d.opcoes||d.opcoes.length===0){el.innerHTML='<p class="erro">Nenhuma opcao disponivel</p>';return;}
+    el.innerHTML='<p style="color:#F5C400;margin-bottom:.5rem">Opcoes de entrega:</p>'+
+      d.opcoes.map(o=>'<div class="opcao"><div><strong>'+o.nome+'</strong><br><small style="color:#666">'+o.transportadora+' - '+o.prazo_texto+'</small></div><div class="preco">R$ '+parseFloat(o.preco).toFixed(2).replace('.',',')+'</div></div>').join('');
+  }catch(e){
+    el.innerHTML='<p class="erro">Erro: servidor nao esta rodando?</p>';
+  }
+}
+document.getElementById('cep').addEventListener('keydown',e=>{if(e.key==='Enter')calcular();});
+document.getElementById('cep').addEventListener('input',e=>{
+  let v=e.target.value.replace(/\D/g,'');
+  if(v.length>5)v=v.slice(0,5)+'-'+v.slice(5,8);
+  e.target.value=v;
+});
+</script>
+</body>
+</html>
